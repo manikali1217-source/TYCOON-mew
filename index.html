@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>POTTO — Earn Real Dollars</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+<script type="text/javascript" src="https://cdn.adexium.tech/assets/js/tg-ads-co-widget.min.js"></script>
+<script src="https://richinfo.co/richpartners/telegram/js/tg-ob.js"></script>
+<script>try{window.TelegramAdsController=new TelegramAdsController();window.TelegramAdsController.initialize({pubId:"997172",appId:"9031",debug:false})}catch(e){}</script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<style>
+:root{--bg:#070b16;--s1:#0f1627;--s2:#162036;--ln:rgba(255,255,255,.07);--tx:#eef3ff;--mu:#8393b2;--gr:#22e39b;--gr2:#0fb77a;--am:#ffc24b;--vi:#8b6cff;--rd:#ff5d73;--d:'Sora',sans-serif;--b:'Manrope',sans-serif}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:var(--b);overflow:hidden}
+.app{max-width:440px;height:100dvh;margin:auto;position:relative;display:flex;flex-direction:column;background:radial-gradient(120% 60% at 50% -10%,#10304a 0%,transparent 60%),var(--bg)}
+header{padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 8px;display:flex;align-items:center;justify-content:space-between}
+.who{display:flex;gap:10px;align-items:center}
+.av{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--vi),var(--gr));display:grid;place-items:center;font-family:var(--d);font-weight:800;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.who b{font-family:var(--d);font-size:13px;display:block}.who small{color:var(--mu);font-size:10px}
+.chips{display:flex;gap:6px}
+.chip{background:var(--s1);border:1px solid var(--ln);border-radius:99px;padding:6px 11px;font-family:var(--d);font-size:11px;font-weight:700;display:flex;gap:6px;align-items:center}
+.chip i{color:var(--gr)}
+main{flex:1;overflow-y:auto;padding:6px 16px 96px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+main::-webkit-scrollbar{display:none}
+.view{animation:in .38s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+h2{font-family:var(--d);font-size:15px;margin:18px 2px 10px}
+.hero{position:relative;border-radius:26px;padding:22px 20px;overflow:hidden;background:linear-gradient(135deg,#0c3b3a 0%,#0e2a52 55%,#2a1d6b 100%);border:1px solid rgba(34,227,155,.35);box-shadow:0 20px 50px rgba(0,0,0,.5),0 0 40px rgba(34,227,155,.12)}
+.hero:before{content:"";position:absolute;inset:-60% -30%;background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.12) 50%,transparent 60%);animation:sheen 5s infinite}
+@keyframes sheen{0%{transform:translateX(-60%)}60%,100%{transform:translateX(60%)}}
+.hero>*{position:relative}
+.lbl{font-size:11px;color:#b5c6e6;font-weight:700;letter-spacing:.3px}
+.big{font-family:var(--d);font-weight:800;font-size:46px;letter-spacing:-1px;margin:4px 0;display:flex;align-items:baseline;gap:4px}
+.big span{font-size:24px;color:var(--gr)}
+.pill{display:inline-flex;gap:6px;align-items:center;background:rgba(34,227,155,.14);color:var(--gr);border-radius:99px;padding:5px 10px;font-size:11px;font-weight:800}
+.pill i{animation:bob 1.6s infinite}@keyframes bob{50%{transform:translateY(-3px)}}
+.bar{height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:14px 0 6px}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--gr2),var(--gr),#b6ffe0);background-size:200% 100%;animation:fl 2.4s linear infinite;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+@keyframes fl{to{background-position:-200% 0}}
+.row{display:flex;justify-content:space-between;font-size:11px;color:#b5c6e6;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--s1);border:1px solid var(--ln);border-radius:18px;padding:14px}
+.stat small{color:var(--mu);font-size:10px;font-weight:700}.stat b{display:block;font-family:var(--d);font-size:18px;margin-top:4px}
+.card{background:var(--s1);border:1px solid var(--ln);border-radius:20px;padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:12px;transition:transform .15s,border-color .2s}
+.card:active{transform:scale(.97)}.card.lock{opacity:.55}
+.ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:19px;color:#fff;flex:none}
+.card .t{flex:1;min-width:0}.card .t b{font-size:13px;display:block}.card .t small{color:var(--mu);font-size:11px}
+.rw{font-family:var(--d);font-weight:800;font-size:12px;color:var(--gr);text-align:right}
+.btn{position:relative;overflow:hidden;border:0;border-radius:16px;padding:14px 18px;width:100%;font-family:var(--d);font-weight:700;font-size:13px;color:#04170f;background:linear-gradient(135deg,var(--gr),#7dffcf);box-shadow:0 10px 26px rgba(34,227,155,.3);cursor:pointer;transition:transform .15s}
+.btn:active{transform:scale(.97)}.btn.sec{background:var(--s2);color:var(--tx);box-shadow:none;border:1px solid var(--ln)}.btn:disabled{opacity:.4;box-shadow:none}
+.rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.55);transform:scale(0);animation:rp .6s linear;pointer-events:none}
+@keyframes rp{to{transform:scale(4);opacity:0}}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:10px 0}
+.day{aspect-ratio:1;border-radius:12px;background:var(--s2);display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--mu)}
+.day.on{background:linear-gradient(135deg,var(--gr),var(--gr2));color:#04170f}
+.mb{width:100%;background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:13px;color:var(--tx);font:700 13px var(--b);outline:0;margin-bottom:10px;user-select:text}
+.mb:focus{border-color:var(--gr)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.seg div{padding:13px;border-radius:14px;background:var(--s1);border:1.5px solid var(--ln);text-align:center;font-weight:800;font-size:12px}
+.seg div.on{border-color:var(--gr);background:rgba(34,227,155,.1);color:var(--gr)}
+nav{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);height:64px;background:rgba(15,22,39,.88);backdrop-filter:blur(18px);border:1px solid var(--ln);border-radius:22px;display:flex;justify-content:space-around;align-items:center;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+nav div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--mu);font-size:10px;font-weight:800;position:relative;transition:color .2s}
+nav div i{font-size:17px;transition:transform .25s}
+nav div.on{color:var(--gr)}nav div.on i{transform:translateY(-3px) scale(1.15)}
+nav div.on:after{content:"";position:absolute;bottom:-8px;width:20px;height:3px;border-radius:3px;background:var(--gr);box-shadow:0 0 10px var(--gr)}
+.ov{position:fixed;inset:0;background:rgba(3,6,12,.8);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:50;padding:24px}
+.ov.on{display:flex}.md{width:100%;max-width:340px;background:var(--s1);border:1px solid var(--ln);border-radius:26px;padding:24px;text-align:center;animation:pp .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pp{from{transform:scale(.8);opacity:0}}
+.md h3{font-family:var(--d);margin:8px 0}.md p{color:var(--mu);font-size:12px;line-height:1.6;margin-bottom:16px}
+.fx{position:fixed;z-index:99;pointer-events:none;font-family:var(--d);font-weight:800;color:var(--gr);font-size:22px;text-shadow:0 0 14px rgba(34,227,155,.8);animation:fx 1.2s ease-out forwards}
+@keyframes fx{to{transform:translateY(-110px) scale(1.4);opacity:0}}
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:var(--s2);border:1px solid var(--ln);padding:10px 16px;border-radius:99px;font-size:12px;font-weight:800;z-index:90;animation:in .3s}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<div class="app">
+<header>
+  <div class="who"><div class="av" id="av">P</div><div><b id="nm">Pilot</b><small id="uid">ID: --</small></div></div>
+  <div class="chips"><div class="chip"><i class="fa-solid fa-dollar-sign"></i><span id="hUsd">0.00</span></div><div class="chip"><i class="fa-solid fa-bone" style="color:var(--am)"></i><span id="hDogs">0</span></div></div>
+</header>
+<main id="view"></main>
+<nav id="nav"></nav>
+<div class="ov" id="ov"><div class="md" id="md"></div></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+/* ---------- CONFIG (earning economy) ---------- */
+var MIN_WD=6, STAGE=5;               // $6 minimum withdrawal, slow-down after $5
+var CAP_FAST=1.30, CAP_SLOW=0.035;   // daily earning cap: before / after $5
+var SLOW_MULT=0.027;                 // reward multiplier after $5
+var AD_USD=0.013, AD_DOGS=10, TASK_USD=0.15, DAILY_USD=0.05;
+var CYCLE=10, LOCK=2*3600*1000;
+var SPECIAL=[0.06,0.04,0.04];        // AdsGram block 53627 slots (1h cooldown)
+var REF_USD=0.10, REF_DOGS=100;
+
+/* ---------- STATE (old coin data is wiped) ---------- */
+var K='tycoon_v2';
+Object.keys(localStorage).forEach(function(k){if(k.indexOf('pto_')===0)localStorage.removeItem(k)});
+var S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+S=S||{usd:0,dogs:0,today:{d:'',e:0},net:{},sp:{},tasks:{},daily:'',streak:0,hist:[],ads:0,name:'Pilot'+Math.floor(1000+Math.random()*9000)};
+var tg=null;try{tg=Telegram.WebApp.initDataUnsafe.user;Telegram.WebApp.ready();Telegram.WebApp.expand()}catch(e){}
+if(tg&&tg.first_name)S.name=tg.first_name;
+var $=function(i){return document.getElementById(i)};
+var tab='home',method='UPI',adminTasks=[],uidFB=null,lastSync=0;
+function today(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function slow(){return S.usd>=STAGE}
+function cap(){return slow()?CAP_SLOW:CAP_FAST}
+function fmt(n,d){return Number(n).toFixed(d==null?2:d)}
+function save(force){
+  localStorage.setItem(K,JSON.stringify(S));
+  var n=Date.now();
+  if(uidFB&&db&&(force||n-lastSync>15000)){lastSync=n;
+    db.collection('potto_users').doc(uidFB).set({usdBalance:S.usd,dogsBalance:S.dogs,coins:0,v2:true,displayName:S.name,totalAdsWatched:S.ads,totalTasksDone:Object.keys(S.tasks).length,timestamp:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}).catch(function(){})}
+}
+
+/* ---------- EARN ENGINE ---------- */
+function earn(base,dogs,x,y){
+  if(S.today.d!==today())S.today={d:today(),e:0};
+  var v=base*(slow()?SLOW_MULT:1);
+  v=Math.min(v,cap()-S.today.e);
+  if(v<=0.000001){toast('Daily limit reached — come back tomorrow');return 0}
+  S.usd=Math.round((S.usd+v)*1e6)/1e6;S.today.e+=v;S.dogs+=(dogs||0);
+  pop('+$'+fmt(v,v<0.01?4:3),x,y);save();render(true);return v;
+}
+function pop(t,x,y){var e=document.createElement('div');e.className='fx';e.textContent=t;
+  e.style.left=(x||innerWidth/2-30)+'px';e.style.top=(y||innerHeight/2)+'px';document.body.appendChild(e);setTimeout(function(){e.remove()},1200)}
+function toast(t){var e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(function(){e.remove()},2400)}
+function modal(h){$('md').innerHTML=h;$('ov').classList.add('on')}
+window.closeM=function(){$('ov').classList.remove('on')};
+function eta(){
+  var tgt=slow()?MIN_WD:STAGE,left=Math.max(0,tgt-S.usd);
+  var d=Math.ceil(left/(slow()?CAP_SLOW:CAP_FAST));
+  return slow()?('~'+d+' days to $'+MIN_WD):(left<=0?'Unlocking...':'~'+d+' days to $'+STAGE);
+}
+
+/* ---------- FIREBASE ---------- */
+var db=null,auth=null;
+try{
+  firebase.initializeApp({apiKey:"AIzaSyCA-bk9Wq1Vg1WAqJKCM6po5_Jvrts1-C4",authDomain:"tycoon-39d69.firebaseapp.com",projectId:"tycoon-39d69",storageBucket:"tycoon-39d69.firebasestorage.app",messagingSenderId:"283367174972",appId:"1:283367174972:web:625e9ab3ddee4b9f5e2439"});
+  db=firebase.firestore();auth=firebase.auth();
+  auth.signInAnonymously().catch(function(){});
+  auth.onAuthStateChanged(function(u){
+    if(!u)return;uidFB=u.uid;
+    var ref=null;try{ref=Telegram.WebApp.initDataUnsafe.start_param}catch(e){}
+    ref=(ref||new URLSearchParams(location.search).get('startapp')||'');
+    ref=ref.indexOf('ref_')===0?ref.slice(4):null;
+    var me=db.collection('potto_users').doc(u.uid);
+    me.get().then(function(d){
+      if(d.exists){var x=d.data();
+        if(x.v2){S.usd=Math.max(S.usd,x.usdBalance||0);S.dogs=Math.max(S.dogs,x.dogsBalance||0)}
+        else{me.set({coins:0,usdBalance:S.usd,v2:true},{merge:true})}  /* old coins reset */
+      }else{
+        me.set({uid:u.uid,displayName:S.name,coins:0,usdBalance:0,dogsBalance:0,v2:true,referredBy:(ref&&ref!==u.uid)?ref:null,timestamp:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){
+          if(ref&&ref!==u.uid)db.collection('potto_users').doc(ref).update({usdBalance:firebase.firestore.FieldValue.increment(REF_USD),dogsBalance:firebase.firestore.FieldValue.increment(REF_DOGS)}).catch(function(){});
+        });
+      }
+      render();save(true);
+    }).catch(function(){});
+    db.collection('potto_admin_tasks').onSnapshot(function(s){adminTasks=[];s.forEach(function(d){adminTasks.push(Object.assign({id:d.id},d.data()))});if(tab==='tasks')render()});
+    db.collection('potto_withdrawals').where('uid','==',u.uid).onSnapshot(function(s){var l=[];s.forEach(function(d){l.push(d.data())});
+      if(l.length){l.sort(function(a,b){return(b.timestamp||0)-(a.timestamp||0)});S.hist=l;save();if(tab==='wallet')render()}});
+    db.collection('potto_users').where('referredBy','==',u.uid).onSnapshot(function(s){S.friends=s.size;if(tab==='invite')render()});
+  });
+}catch(e){console.warn(e)}
+
+/* ---------- AD NETWORKS (same system as before) ---------- */
+function adsgram(block){return new Promise(function(res,rej){
+  try{if(!window.Adsgram)return rej();var c=window.Adsgram.init({blockId:block});c.show().then(res).catch(rej)}catch(e){rej(e)}})}
+var adex=null;
+function adexium(){return new Promise(function(res,rej){
+  try{
+    var w=window.Telegram&&Telegram.WebApp;
+    if(!w||!w.initData)return rej('open from Telegram');
+    if(typeof AdexiumWidget==='undefined')return rej('sdk');
+    if(!adex){adex=new AdexiumWidget({wid:'e8d96061-2730-42af-8557-f171c8e5ddcd',adFormat:'interstitial'});
+      adex.on('adReceived',function(a){try{adex.displayAd(a)}catch(e){window._xn&&window._xn()}});
+      adex.on('noAdFound',function(){window._xn&&window._xn()});
+      adex.on('adPlaybackCompleted',function(){window._xd&&window._xd()})}
+    window._xd=function(){window._xd=window._xn=null;res()};
+    window._xn=function(){window._xd=window._xn=null;rej('no ad')};
+    adex.requestAd('interstitial');
+  }catch(e){rej(e)}})}
+var NETS={
+  adsgram:{n:'Quick Ads',s:'Short video ads · 15–30 sec',ic:'fa-clapperboard',c:'linear-gradient(135deg,#a200ff,#0055ff)',run:function(){return adsgram('int-41524')}},
+  adexium:{n:'Video Series',s:'Longer ads · 1–3 min',ic:'fa-film',c:'linear-gradient(135deg,#00b0ff,#00c97a)',run:adexium}
+};
+function lockLeft(k){var u=(S.net[k]||{}).until||0;return Math.max(0,Math.ceil((u-Date.now())/1000))}
+function hms(s){var h=Math.floor(s/3600),m=Math.floor(s%3600/60);s=s%60;return[h,m,s].map(function(x){return(x<10?'0':'')+x}).join(':')}
+window.watch=function(k,ev){
+  var cx=ev&&ev.clientX,cy=ev&&ev.clientY;
+  if(lockLeft(k)>0)return;
+  NETS[k].run().then(function(){
+    var o=S.net[k]=S.net[k]||{n:0,until:0};o.n++;S.ads++;
+    if(o.n>=CYCLE){o.n=0;o.until=Date.now()+LOCK}
+    earn(AD_USD,AD_DOGS,cx,cy);
+  }).catch(function(){modal('<div style="font-size:40px">📺</div><h3>No ad available</h3><p>No reward was added. Please try again in a moment.</p><button class="btn sec" onclick="closeM()">Close</button>')});
+};
+window.watchSpecial=function(i,ev){
+  var cx=ev&&ev.clientX,cy=ev&&ev.clientY;
+  if((S.sp[i]||0)>Date.now())return;
+  adsgram('53627').then(function(){
+    S.sp[i]=Date.now()+3600000;S.ads++;earn(SPECIAL[i],0,cx,cy);
+  }).catch(function(){toast('Ad not completed — no reward')});
+};
+
+/* ---------- TASKS / DAILY ---------- */
+window.doTask=function(id,url,usd,ev){
+  if(S.tasks[id])return toast('Task already completed');
+  var cx=ev&&ev.clientX,cy=ev&&ev.clientY;
+  if(url)window.open(url,'_blank');
+  setTimeout(function(){if(S.tasks[id])return;S.tasks[id]=1;earn(usd,0,cx,cy);render()},2500);
+};
+window.claimDaily=function(ev){
+  if(S.daily===today())return;
+  var y=new Date();y.setDate(y.getDate()-1);
+  var ys=y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate();
+  S.streak=(S.daily===ys)?(S.streak%7)+1:1;S.daily=today();
+  earn(DAILY_USD*(S.streak===7?3:1),S.streak===7?25:0,ev.clientX,ev.clientY);render();
+};
+(function(){var t=document.addEventListener('DOMContentLoaded',function(){
+  var el=document.querySelector('adsgram-task');if(!el)return;
+  el.addEventListener('reward',function(){if(localStorage.getItem('tycoon_agt'))return;localStorage.setItem('tycoon_agt','1');earn(0.02,0,0,0)})})})();
+
+/* ---------- WITHDRAW ---------- */
+window.setM=function(m){method=m;render()};
+window.wd=function(){
+  var a=$('acc').value.trim();
+  if(S.usd<MIN_WD)return toast('Minimum withdrawal is $'+MIN_WD);
+  if(a.length<5)return toast('Enter a valid '+(method==='UPI'?'UPI ID':'TRC20 address'));
+  modal('<div style="font-size:40px">💸</div><h3>Confirm withdrawal</h3><p>$'+fmt(S.usd)+' via '+method+'<br><b style="color:#fff;word-break:break-all">'+a.replace(/[<>&"]/g,'')+'</b></p><button class="btn" onclick="doWd(\''+a.replace(/[^\w@.\-]/g,'')+'\')">Confirm</button><div style="height:8px"></div><button class="btn sec" onclick="closeM()">Cancel</button>');
+};
+window.doWd=function(a){
+  var amt=Math.floor(S.usd*100)/100;
+  var e={id:'WD'+Date.now(),method:method,account:a,usd:amt,status:'Pending',timestamp:Date.now(),date:new Date().toLocaleString()};
+  S.usd=Math.max(0,S.usd-amt);S.hist.unshift(e);save(true);
+  if(db&&uidFB)db.collection('potto_withdrawals').add(Object.assign({uid:uidFB,displayName:S.name},e)).catch(function(){});
+  modal('<div style="font-size:42px">✅</div><h3>Request submitted</h3><p>Your payout of $'+fmt(amt)+' is pending and is processed within 24 hours.</p><button class="btn" onclick="closeM()">Done</button>');
+  render();
+};
+
+/* ---------- VIEWS ---------- */
+function ic(c,i){return'<div class="ic" style="background:'+c+'"><i class="fa-solid '+i+'"></i></div>'}
+function vHome(){
+  var tgt=slow()?MIN_WD:STAGE,pct=Math.min(100,S.usd/MIN_WD*100);
+  var ts=S.today.d===today()?S.today.e:0;
+  return'<div class="hero"><div class="lbl">YOUR EARNINGS</div><div class="big"><span>$</span><em id="cnt" style="font-style:normal" data-v="'+S.usd+'">'+fmt(S.usd,3)+'</em></div>'+
+  '<div class="pill"><i class="fa-solid fa-bolt"></i>'+eta()+'</div>'+
+  '<div class="bar"><i style="width:'+pct+'%"></i></div><div class="row"><span>$0</span><span>Withdraw at $'+MIN_WD+'</span></div></div>'+
+  '<div class="grid" style="margin-top:12px"><div class="stat"><small>Earned today</small><b>$'+fmt(ts,3)+'</b></div><div class="stat"><small>Daily limit</small><b>$'+fmt(cap(),3)+'</b></div><div class="stat"><small>Ads watched</small><b>'+S.ads+'</b></div><div class="stat"><small>$DOGS</small><b>'+S.dogs+'</b></div></div>'+
+  (slow()?'<div class="card" style="margin-top:12px;border-color:rgba(255,194,75,.4)">'+ic('linear-gradient(135deg,#ffc24b,#ff8a3d)','fa-hourglass-half')+'<div class="t"><b>Final stretch</b><small>Rewards are lower after $5. Keep your daily streak to reach $6.</small></div></div>':'')+
+  '<h2>Daily bonus</h2><div class="days">'+[1,2,3,4,5,6,7].map(function(d){return'<div class="day'+(d<=S.streak&&S.daily?' on':'')+'">'+(d===7?'★':d)+'</div>'}).join('')+'</div>'+
+  '<button class="btn" '+(S.daily===today()?'disabled':'')+' onclick="claimDaily(event)">'+(S.daily===today()?'Claimed — come back tomorrow':'Claim daily bonus')+'</button>'+
+  '<h2>Start earning</h2><div class="card" onclick="go(\'ads\')">'+ic('linear-gradient(135deg,#8b6cff,#2f7bff)','fa-circle-play')+'<div class="t"><b>Watch ads</b><small>Earn dollars for every ad</small></div><div class="rw">$'+fmt(AD_USD*(slow()?SLOW_MULT:1),4)+'<br>per ad</div></div>'+
+  '<div class="card" onclick="go(\'tasks\')">'+ic('linear-gradient(135deg,#22e39b,#0fb77a)','fa-list-check')+'<div class="t"><b>Complete tasks</b><small>One-time dollar rewards</small></div><div class="rw">$'+fmt(TASK_USD*(slow()?SLOW_MULT:1),3)+'<br>each</div></div>';
+}
+function vAds(){
+  var h='<h2 style="margin-top:6px">Watch &amp; Earn</h2>';
+  Object.keys(NETS).forEach(function(k){
+    var n=NETS[k],o=S.net[k]||{n:0},l=lockLeft(k);
+    h+='<div class="card'+(l?' lock':'')+'" '+(l?'':'onclick="watch(\''+k+'\',event)"')+'>'+ic(n.c,n.ic)+'<div class="t"><b>'+n.n+'</b><small>'+(l?'Next batch in '+hms(l):n.s+' · '+o.n+'/'+CYCLE)+'</small><div class="bar" style="height:6px;margin:8px 0 0"><i style="width:'+(l?100:o.n/CYCLE*100)+'%"></i></div></div><div class="rw">+$'+fmt(AD_USD*(slow()?SLOW_MULT:1),4)+'<br>+'+AD_DOGS+' DOGS</div></div>';
+  });
+  h+='<h2>Bonus rewards</h2>';
+  SPECIAL.forEach(function(r,i){
+    var l=Math.max(0,Math.ceil(((S.sp[i]||0)-Date.now())/1000));
+    h+='<div class="card'+(l?' lock':'')+'" '+(l?'':'onclick="watchSpecial('+i+',event)"')+'>'+ic('linear-gradient(135deg,#9b6cff,#287bff)',l?'fa-lock':'fa-gift')+'<div class="t"><b>AdsGram bonus '+(i+1)+'/3</b><small>'+(l?'Available in '+hms(l):'Ready · 1-hour cooldown')+'</small></div><div class="rw">+$'+fmt(r*(slow()?SLOW_MULT:1),3)+'</div></div>';
+  });
+  return h;
+}
+function vTasks(){
+  var h='<h2 style="margin-top:6px">Tasks</h2><div class="card" style="display:block"><b style="font-size:13px">Sponsored task</b><small style="display:block;color:var(--mu);margin:4px 0 8px;font-size:11px">Finish it to receive a dollar reward.</small><div id="agt" style="display:flex;justify-content:center;min-height:50px"></div></div>';
+  if(!adminTasks.length)h+='<div class="stat" style="text-align:center;color:var(--mu);font-size:12px">New tasks are coming soon.</div>';
+  adminTasks.forEach(function(t){
+    var done=S.tasks[t.id],u=t.usd||TASK_USD;
+    h+='<div class="card'+(done?' lock':'')+'" onclick="doTask(\''+t.id+'\',\''+(t.url||'').replace(/'/g,'')+'\','+u+',event)">'+ic('linear-gradient(135deg,#2f7bff,#22e39b)',done?'fa-check':'fa-paper-plane')+'<div class="t"><b>'+String(t.title||'Task').replace(/[<>]/g,'')+'</b><small>'+(done?'Completed':'Tap to start')+'</small></div><div class="rw">+$'+fmt(u*(slow()?SLOW_MULT:1),3)+'</div></div>';
+  });
+  return h;
+}
+function vInvite(){
+  var link='https://t.me/TYCOON_PLAY_BOT/playtoearn?startapp=ref_'+(uidFB||'');
+  return'<h2 style="margin-top:6px">Invite friends</h2><div class="hero" style="text-align:center"><div style="font-size:42px">🎁</div><div class="big" style="justify-content:center;font-size:30px"><span>$</span>'+fmt(REF_USD)+'</div><div class="lbl">+'+REF_DOGS+' DOGS for every friend who joins</div></div>'+
+  '<div class="stat" style="margin:12px 0"><small>Friends joined</small><b>'+(S.friends||0)+'</b></div>'+
+  '<input class="mb" readonly value="'+link+'" id="rl"><button class="btn" onclick="shareRef()">Share invite link</button>';
+}
+window.shareRef=function(){
+  var l=$('rl').value;if(l.slice(-1)==='_')return toast('Link is loading, try again');
+  try{Telegram.WebApp.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(l)+'&text='+encodeURIComponent('Join POTTO and earn real dollars!'))}
+  catch(e){navigator.clipboard&&navigator.clipboard.writeText(l);toast('Link copied')}
+};
+function vWallet(){
+  var ok=S.usd>=MIN_WD,pct=Math.min(100,S.usd/MIN_WD*100);
+  var h='<h2 style="margin-top:6px">Wallet</h2><div class="hero"><div class="lbl">AVAILABLE BALANCE</div><div class="big"><span>$</span>'+fmt(S.usd)+'</div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="row"><span>Minimum $'+MIN_WD+'</span><span>'+(ok?'Ready to withdraw':'$'+fmt(MIN_WD-S.usd)+' to go')+'</span></div></div>'+
+  '<h2>Method</h2><div class="seg"><div class="'+(method==='UPI'?'on':'')+'" onclick="setM(\'UPI\')">UPI (India)</div><div class="'+(method==='USDT'?'on':'')+'" onclick="setM(\'USDT\')">USDT (TRC20)</div></div>'+
+  '<input class="mb" id="acc" placeholder="'+(method==='UPI'?'Enter your UPI ID':'Enter your TRC20 address')+'"><button class="btn" '+(ok?'':'disabled')+' onclick="wd()">'+(ok?'Withdraw $'+fmt(S.usd):'Reach $'+MIN_WD+' to withdraw')+'</button><h2>History</h2>';
+  if(!S.hist.length)h+='<div class="stat" style="text-align:center;color:var(--mu);font-size:12px">No withdrawals yet.</div>';
+  S.hist.forEach(function(x){
+    var done=/^(completed|success|approved|done)$/i.test(x.status||'');
+    h+='<div class="card">'+ic(done?'#10b981':'#2f7bff',done?'fa-check':'fa-clock')+'<div class="t"><b>'+x.method+' · $'+fmt(x.usd||0)+'</b><small>'+(x.date||'')+'</small></div><div class="rw" style="color:'+(done?'var(--gr)':'var(--am)')+'">'+(x.status||'Pending')+'</div></div>';
+  });
+  return h;
+}
+
+/* ---------- RENDER / NAV ---------- */
+var TABS=[['home','Home','fa-house'],['ads','Ads','fa-circle-play'],['tasks','Tasks','fa-list-check'],['invite','Invite','fa-user-plus'],['wallet','Wallet','fa-wallet']];
+var V={home:vHome,ads:vAds,tasks:vTasks,invite:vInvite,wallet:vWallet};
+var shown=0;
+function render(soft){
+  $('hUsd').textContent=fmt(S.usd);$('hDogs').textContent=S.dogs;
+  $('nm').textContent=S.name;$('av').textContent=S.name.charAt(0);
+  if(tg&&tg.id)$('uid').textContent='ID: '+tg.id;
+  if(tg&&tg.photo_url&&!$('av').firstChild.tagName)$('av').innerHTML='<img src="'+tg.photo_url+'">';
+  $('nav').innerHTML=TABS.map(function(t){return'<div class="'+(t[0]===tab?'on':'')+'" onclick="go(\''+t[0]+'\')"><i class="fa-solid '+t[2]+'"></i>'+t[1]+'</div>'}).join('');
+  var keepScroll=$('view').scrollTop,inp=$('acc')&&$('acc').value;
+  $('view').innerHTML='<div class="view" style="'+(soft?'animation:none':'')+'">'+V[tab]()+'</div>';
+  $('view').scrollTop=keepScroll;if(inp&&$('acc'))$('acc').value=inp;
+  var c=$('cnt');if(c){var to=S.usd,from=soft?shown:0,t0=performance.now();
+    (function f(t){var p=Math.min(1,(t-t0)/900),e=1-Math.pow(1-p,3);c.textContent=fmt(from+(to-from)*e,3);if(p<1)requestAnimationFrame(f)})(t0);}
+  shown=S.usd;
+  var mount=$('agt');if(mount&&!mount.firstChild)mount.innerHTML='<adsgram-task data-block-id="task-50987" data-debug="false" class="task"></adsgram-task>',attachTask();
+}
+function attachTask(){var el=document.querySelector('adsgram-task');if(!el)return;
+  el.addEventListener('reward',function(){if(localStorage.getItem('tycoon_agt'))return;localStorage.setItem('tycoon_agt','1');earn(0.02,0,innerWidth/2,300)})}
+window.go=function(t){tab=t;render()};
+setInterval(function(){if(tab==='ads')render(true)},1000);   // live cooldown timers
+window.addEventListener('beforeunload',function(){save(true)});
+document.addEventListener('pointerdown',function(e){
+  var b=e.target.closest('.btn');if(!b)return;var r=b.getBoundingClientRect(),s=Math.max(r.width,r.height),p=document.createElement('span');
+  p.className='rip';p.style.cssText='width:'+s+'px;height:'+s+'px;left:'+(e.clientX-r.left-s/2)+'px;top:'+(e.clientY-r.top-s/2)+'px';b.appendChild(p);setTimeout(function(){p.remove()},600)});
+document.addEventListener('touchmove',function(e){if(!e.target.closest('main'))e.preventDefault()},{passive:false});
+render();
+})();
+</script>
+</body></html>
