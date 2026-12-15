@@ -100,6 +100,7 @@ var AD_USD=0.013, AD_DOGS=10, TASK_USD=0.15, DAILY_USD=0.05;
 var CYCLE=10, LOCK=2*3600*1000;
 var SPECIAL=[0.06,0.04,0.04];        // AdsGram block 53627 slots (1h cooldown)
 var REF_USD=0.10, REF_DOGS=100;
+var INR=90;                          // 1 dollar = kitne rupees (yahan se rate badlo)
 
 /* ---------- STATE (old coin data is wiped) ---------- */
 var K='tycoon_v2';
@@ -114,6 +115,7 @@ function today(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-
 function slow(){return S.usd>=STAGE}
 function cap(){return slow()?CAP_SLOW:CAP_FAST}
 function fmt(n,d){return Number(n).toFixed(d==null?2:d)}
+function inr(usd,d){var v=usd*INR;return '\u20B9'+v.toFixed(d==null?(v<1&&v>0?3:2):d)}
 function save(force){
   localStorage.setItem(K,JSON.stringify(S));
   var n=Date.now();
@@ -128,7 +130,7 @@ function earn(base,dogs,x,y){
   v=Math.min(v,cap()-S.today.e);
   if(v<=0.000001){toast('Daily limit reached — come back tomorrow');return 0}
   S.usd=Math.round((S.usd+v)*1e6)/1e6;S.today.e+=v;S.dogs+=(dogs||0);
-  pop('+$'+fmt(v,v<0.01?4:3),x,y);save();render(true);return v;
+  pop('+'+inr(v),x,y);save();render(true);return v;
 }
 function pop(t,x,y){var e=document.createElement('div');e.className='fx';e.textContent=t;
   e.style.left=(x||innerWidth/2-30)+'px';e.style.top=(y||innerHeight/2)+'px';document.body.appendChild(e);setTimeout(function(){e.remove()},1200)}
@@ -251,26 +253,25 @@ function ic(c,i){return'<div class="ic" style="background:'+c+'"><i class="fa-so
 function vHome(){
   var tgt=slow()?MIN_WD:STAGE,pct=Math.min(100,S.usd/MIN_WD*100);
   var ts=S.today.d===today()?S.today.e:0;
-  return'<div class="hero"><div class="lbl">YOUR EARNINGS</div><div class="big"><span>$</span><em id="cnt" style="font-style:normal" data-v="'+S.usd+'">'+fmt(S.usd,3)+'</em></div>'+
-  '<div class="pill"><i class="fa-solid fa-bolt"></i>'+eta()+'</div>'+
+  return'<div class="hero"><div class="lbl">YOUR EARNINGS</div><div class="big"><span>$</span><em id="cnt" style="font-style:normal" data-v="'+S.usd+'">'+fmt(S.usd,3)+'</em></div><div class="lbl" style="margin:0 0 8px;font-size:15px;color:#fff">\u2248 '+inr(S.usd)+'</div>'+
   '<div class="bar"><i style="width:'+pct+'%"></i></div><div class="row"><span>$0</span><span>Withdraw at $'+MIN_WD+'</span></div></div>'+
-  '<div class="grid" style="margin-top:12px"><div class="stat"><small>Earned today</small><b>$'+fmt(ts,3)+'</b></div><div class="stat"><small>Daily limit</small><b>$'+fmt(cap(),3)+'</b></div><div class="stat"><small>Ads watched</small><b>'+S.ads+'</b></div><div class="stat"><small>$DOGS</small><b>'+S.dogs+'</b></div></div>'+
+  '<div class="grid" style="margin-top:12px"><div class="stat"><small>Earned today</small><b>'+inr(ts)+'</b></div><div class="stat"><small>Balance in rupees</small><b>'+inr(S.usd)+'</b></div><div class="stat"><small>Ads watched</small><b>'+S.ads+'</b></div><div class="stat"><small>$DOGS</small><b>'+S.dogs+'</b></div></div>'+
   (slow()?'<div class="card" style="margin-top:12px;border-color:rgba(255,194,75,.4)">'+ic('linear-gradient(135deg,#ffc24b,#ff8a3d)','fa-hourglass-half')+'<div class="t"><b>Final stretch</b><small>Rewards are lower after $5. Keep your daily streak to reach $6.</small></div></div>':'')+
   '<h2>Daily bonus</h2><div class="days">'+[1,2,3,4,5,6,7].map(function(d){return'<div class="day'+(d<=S.streak&&S.daily?' on':'')+'">'+(d===7?'★':d)+'</div>'}).join('')+'</div>'+
   '<button class="btn" '+(S.daily===today()?'disabled':'')+' onclick="claimDaily(event)">'+(S.daily===today()?'Claimed — come back tomorrow':'Claim daily bonus')+'</button>'+
-  '<h2>Start earning</h2><div class="card" onclick="go(\'ads\')">'+ic('linear-gradient(135deg,#8b6cff,#2f7bff)','fa-circle-play')+'<div class="t"><b>Watch ads</b><small>Earn dollars for every ad</small></div><div class="rw">$'+fmt(AD_USD*(slow()?SLOW_MULT:1),4)+'<br>per ad</div></div>'+
-  '<div class="card" onclick="go(\'tasks\')">'+ic('linear-gradient(135deg,#22e39b,#0fb77a)','fa-list-check')+'<div class="t"><b>Complete tasks</b><small>One-time dollar rewards</small></div><div class="rw">$'+fmt(TASK_USD*(slow()?SLOW_MULT:1),3)+'<br>each</div></div>';
+  '<h2>Start earning</h2><div class="card" onclick="go(\'ads\')">'+ic('linear-gradient(135deg,#8b6cff,#2f7bff)','fa-circle-play')+'<div class="t"><b>Watch ads</b><small>Earn dollars for every ad</small></div><div class="rw">'+inr(AD_USD*(slow()?SLOW_MULT:1))+'<br>per ad</div></div>'+
+  '<div class="card" onclick="go(\'tasks\')">'+ic('linear-gradient(135deg,#22e39b,#0fb77a)','fa-list-check')+'<div class="t"><b>Complete tasks</b><small>One-time dollar rewards</small></div><div class="rw">'+inr(TASK_USD*(slow()?SLOW_MULT:1))+'<br>each</div></div>';
 }
 function vAds(){
   var h='<h2 style="margin-top:6px">Watch &amp; Earn</h2>';
   Object.keys(NETS).forEach(function(k){
     var n=NETS[k],o=S.net[k]||{n:0},l=lockLeft(k);
-    h+='<div class="card'+(l?' lock':'')+'" '+(l?'':'onclick="watch(\''+k+'\',event)"')+'>'+ic(n.c,n.ic)+'<div class="t"><b>'+n.n+'</b><small>'+(l?'Next batch in '+hms(l):n.s+' · '+o.n+'/'+CYCLE)+'</small><div class="bar" style="height:6px;margin:8px 0 0"><i style="width:'+(l?100:o.n/CYCLE*100)+'%"></i></div></div><div class="rw">+$'+fmt(AD_USD*(slow()?SLOW_MULT:1),4)+'<br>+'+AD_DOGS+' DOGS</div></div>';
+    h+='<div class="card'+(l?' lock':'')+'" '+(l?'':'onclick="watch(\''+k+'\',event)"')+'>'+ic(n.c,n.ic)+'<div class="t"><b>'+n.n+'</b><small>'+(l?'Next batch in '+hms(l):n.s+' · '+o.n+'/'+CYCLE)+'</small><div class="bar" style="height:6px;margin:8px 0 0"><i style="width:'+(l?100:o.n/CYCLE*100)+'%"></i></div></div><div class="rw">+'+inr(AD_USD*(slow()?SLOW_MULT:1))+'<br>+'+AD_DOGS+' DOGS</div></div>';
   });
   h+='<h2>Bonus rewards</h2>';
   SPECIAL.forEach(function(r,i){
     var l=Math.max(0,Math.ceil(((S.sp[i]||0)-Date.now())/1000));
-    h+='<div class="card'+(l?' lock':'')+'" '+(l?'':'onclick="watchSpecial('+i+',event)"')+'>'+ic('linear-gradient(135deg,#9b6cff,#287bff)',l?'fa-lock':'fa-gift')+'<div class="t"><b>AdsGram bonus '+(i+1)+'/3</b><small>'+(l?'Available in '+hms(l):'Ready · 1-hour cooldown')+'</small></div><div class="rw">+$'+fmt(r*(slow()?SLOW_MULT:1),3)+'</div></div>';
+    h+='<div class="card'+(l?' lock':'')+'" '+(l?'':'onclick="watchSpecial('+i+',event)"')+'>'+ic('linear-gradient(135deg,#9b6cff,#287bff)',l?'fa-lock':'fa-gift')+'<div class="t"><b>AdsGram bonus '+(i+1)+'/3</b><small>'+(l?'Available in '+hms(l):'Ready · 1-hour cooldown')+'</small></div><div class="rw">+'+inr(r*(slow()?SLOW_MULT:1))+'</div></div>';
   });
   return h;
 }
@@ -279,13 +280,13 @@ function vTasks(){
   if(!adminTasks.length)h+='<div class="stat" style="text-align:center;color:var(--mu);font-size:12px">New tasks are coming soon.</div>';
   adminTasks.forEach(function(t){
     var done=S.tasks[t.id],u=t.usd||TASK_USD;
-    h+='<div class="card'+(done?' lock':'')+'" onclick="doTask(\''+t.id+'\',\''+(t.url||'').replace(/'/g,'')+'\','+u+',event)">'+ic('linear-gradient(135deg,#2f7bff,#22e39b)',done?'fa-check':'fa-paper-plane')+'<div class="t"><b>'+String(t.title||'Task').replace(/[<>]/g,'')+'</b><small>'+(done?'Completed':'Tap to start')+'</small></div><div class="rw">+$'+fmt(u*(slow()?SLOW_MULT:1),3)+'</div></div>';
+    h+='<div class="card'+(done?' lock':'')+'" onclick="doTask(\''+t.id+'\',\''+(t.url||'').replace(/'/g,'')+'\','+u+',event)">'+ic('linear-gradient(135deg,#2f7bff,#22e39b)',done?'fa-check':'fa-paper-plane')+'<div class="t"><b>'+String(t.title||'Task').replace(/[<>]/g,'')+'</b><small>'+(done?'Completed':'Tap to start')+'</small></div><div class="rw">+'+inr(u*(slow()?SLOW_MULT:1))+'</div></div>';
   });
   return h;
 }
 function vInvite(){
   var link='https://t.me/TYCOON_PLAY_BOT/playtoearn?startapp=ref_'+(uidFB||'');
-  return'<h2 style="margin-top:6px">Invite friends</h2><div class="hero" style="text-align:center"><div style="font-size:42px">🎁</div><div class="big" style="justify-content:center;font-size:30px"><span>$</span>'+fmt(REF_USD)+'</div><div class="lbl">+'+REF_DOGS+' DOGS for every friend who joins</div></div>'+
+  return'<h2 style="margin-top:6px">Invite friends</h2><div class="hero" style="text-align:center"><div style="font-size:42px">🎁</div><div class="big" style="justify-content:center;font-size:30px"><span>\u20B9</span>'+fmt(REF_USD*INR)+'</div><div class="lbl">+'+REF_DOGS+' DOGS for every friend who joins</div></div>'+
   '<div class="stat" style="margin:12px 0"><small>Friends joined</small><b>'+(S.friends||0)+'</b></div>'+
   '<input class="mb" readonly value="'+link+'" id="rl"><button class="btn" onclick="shareRef()">Share invite link</button>';
 }
@@ -296,7 +297,7 @@ window.shareRef=function(){
 };
 function vWallet(){
   var ok=S.usd>=MIN_WD,pct=Math.min(100,S.usd/MIN_WD*100);
-  var h='<h2 style="margin-top:6px">Wallet</h2><div class="hero"><div class="lbl">AVAILABLE BALANCE</div><div class="big"><span>$</span>'+fmt(S.usd)+'</div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="row"><span>Minimum $'+MIN_WD+'</span><span>'+(ok?'Ready to withdraw':'$'+fmt(MIN_WD-S.usd)+' to go')+'</span></div></div>'+
+  var h='<h2 style="margin-top:6px">Wallet</h2><div class="hero"><div class="lbl">AVAILABLE BALANCE</div><div class="big"><span>$</span>'+fmt(S.usd)+'</div><div class="lbl" style="margin-bottom:6px;font-size:15px;color:#fff">\u2248 '+inr(S.usd)+'</div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="row"><span>Minimum $'+MIN_WD+'</span><span>'+(ok?'Ready to withdraw':inr(MIN_WD-S.usd)+' to go')+'</span></div></div>'+
   '<h2>Method</h2><div class="seg"><div class="'+(method==='UPI'?'on':'')+'" onclick="setM(\'UPI\')">UPI (India)</div><div class="'+(method==='USDT'?'on':'')+'" onclick="setM(\'USDT\')">USDT (TRC20)</div></div>'+
   '<input class="mb" id="acc" placeholder="'+(method==='UPI'?'Enter your UPI ID':'Enter your TRC20 address')+'"><button class="btn" '+(ok?'':'disabled')+' onclick="wd()">'+(ok?'Withdraw $'+fmt(S.usd):'Reach $'+MIN_WD+' to withdraw')+'</button><h2>History</h2>';
   if(!S.hist.length)h+='<div class="stat" style="text-align:center;color:var(--mu);font-size:12px">No withdrawals yet.</div>';
