@@ -76,6 +76,9 @@ nav div.on:after{content:"";position:absolute;bottom:-8px;width:20px;height:3px;
 .fx{position:fixed;z-index:99;pointer-events:none;font-family:var(--d);font-weight:800;color:var(--gr);font-size:22px;text-shadow:0 0 14px rgba(34,227,155,.8);animation:fx 1.2s ease-out forwards}
 @keyframes fx{to{transform:translateY(-110px) scale(1.4);opacity:0}}
 .toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:var(--s2);border:1px solid var(--ln);padding:10px 16px;border-radius:99px;font-size:12px;font-weight:800;z-index:90;animation:in .3s}
+adsgram-task.task{display:block;width:100%;--adsgram-task-font-size:12px;--adsgram-task-icon-size:42px;--adsgram-task-icon-border-radius:12px;--adsgram-task-button-width:70px}
+.agt-r{color:var(--gr);font:800 12px var(--d)}
+.agt-b{background:var(--gr);color:#04170f;border-radius:12px;padding:9px 0;text-align:center;font:700 12px var(--d);min-width:64px}
 .ring{width:190px;height:190px;border-radius:50%;margin:16px auto;display:grid;place-items:center;background:conic-gradient(var(--gr) var(--p),rgba(255,255,255,.1) 0);box-shadow:0 0 40px rgba(34,227,155,.25)}
 .ring>div{width:164px;height:164px;border-radius:50%;background:#0a1222;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
 .ring b{font-family:var(--d);font-variant-numeric:tabular-nums}
@@ -99,9 +102,11 @@ nav div.on:after{content:"";position:absolute;bottom:-8px;width:20px;height:3px;
 var MIN_INR=70;                      // minimum withdrawal (rupees), sab ke liye same
 var CAP_FAST=1.30, CAP_SLOW=0.035;   // daily earning cap: before / after $5
 var SLOW_MULT=0.027;                 // reward multiplier after $5
-var AD_USD=0.25/90, AD_DOGS=10, TASK_USD=0.15, DAILY_USD=0.05;
+var AD_USD=0.25/90, AD_DOGS=10,  DAILY_USD=0.05;
 var CYCLE=10, LOCK=2*3600*1000;
 var SPECIAL=[0.60/90,0.40/90,0.40/90];        // AdsGram block 53627 slots (1h cooldown)
+var TASK_INR=[5,6], AGT_INR=0.20;    // normal task: 5 ya 6 rupees · AdsGram task: 0.20
+function taskUsd(id){var h=0;id=String(id);for(var i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))>>>0;return TASK_INR[h%TASK_INR.length]/90}
 var REF_USD=0.10, REF_DOGS=100;
 var MINE_REWARDS=[0.50,1,1.20,1.60,2]; // mining reward (rupees), random
 var MINE_ADS=5, MINE_GAP=32*1000, MINE_LOCK=3*3600*1000;
@@ -254,10 +259,6 @@ window.claimDaily=function(ev){
   S.streak=(S.daily===ys)?(S.streak%7)+1:1;S.daily=today();
   earn(DAILY_USD*(S.streak===7?3:1),S.streak===7?25:0,ev.clientX,ev.clientY);render();
 };
-(function(){var t=document.addEventListener('DOMContentLoaded',function(){
-  var el=document.querySelector('adsgram-task');if(!el)return;
-  el.addEventListener('reward',function(){if(localStorage.getItem('tycoon_agt'))return;localStorage.setItem('tycoon_agt','1');earn(0.20/INR,0,0,0)})})})();
-
 /* ---------- WITHDRAW ---------- */
 window.setM=function(m){method=m;render()};
 window.wd=function(){
@@ -290,7 +291,7 @@ function vHome(){
   '<h2>Daily bonus</h2><div class="days">'+[1,2,3,4,5,6,7].map(function(d){return'<div class="day'+(d<=S.streak&&S.daily?' on':'')+'">'+(d===7?'★':d)+'</div>'}).join('')+'</div>'+
   '<button class="btn" '+(S.daily===today()?'disabled':'')+' onclick="claimDaily(event)">'+(S.daily===today()?'Claimed — come back tomorrow':'Claim daily bonus')+'</button>'+
   '<h2>Start earning</h2><div class="card" onclick="go(\'ads\')">'+ic('linear-gradient(135deg,#8b6cff,#2f7bff)','fa-circle-play')+'<div class="t"><b>Watch ads</b><small>Earn dollars for every ad</small></div><div class="rw">'+inr(AD_USD*(slow()?SLOW_MULT:1))+'<br>per ad</div></div>'+
-  '<div class="card" onclick="go(\'tasks\')">'+ic('linear-gradient(135deg,#22e39b,#0fb77a)','fa-list-check')+'<div class="t"><b>Complete tasks</b><small>One-time dollar rewards</small></div><div class="rw">'+inr(TASK_USD*(slow()?SLOW_MULT:1))+'<br>each</div></div>';
+  '<div class="card" onclick="go(\'tasks\')">'+ic('linear-gradient(135deg,#22e39b,#0fb77a)','fa-list-check')+'<div class="t"><b>Complete tasks</b><small>One-time dollar rewards</small></div><div class="rw">'+'\u20B95\u20136'+'<br>each</div></div>';
 }
 function vAds(){
   var h='<h2 style="margin-top:6px">Watch &amp; Earn</h2>';
@@ -305,14 +306,16 @@ function vAds(){
   });
   return h;
 }
-function vTasks(){
-  var h='<h2 style="margin-top:6px">Tasks</h2><div class="card" style="display:block"><b style="font-size:13px">Sponsored task</b><small style="display:block;color:var(--mu);margin:4px 0 8px;font-size:11px">Finish it to receive a dollar reward.</small><div id="agt" style="display:flex;justify-content:center;min-height:50px"></div></div>';
-  if(!adminTasks.length)h+='<div class="stat" style="text-align:center;color:var(--mu);font-size:12px">New tasks are coming soon.</div>';
+function taskList(){
+  var h=adminTasks.length?'':'<div class="stat" style="text-align:center;color:var(--mu);font-size:12px">New tasks are coming soon.</div>';
   adminTasks.forEach(function(t){
-    var done=S.tasks[t.id],u=t.usd||TASK_USD;
-    h+='<div class="card'+(done?' lock':'')+'" onclick="doTask(\''+t.id+'\',\''+(t.url||'').replace(/'/g,'')+'\','+u+',event)">'+ic('linear-gradient(135deg,#2f7bff,#22e39b)',done?'fa-check':'fa-paper-plane')+'<div class="t"><b>'+String(t.title||'Task').replace(/[<>]/g,'')+'</b><small>'+(done?'Completed':'Tap to start')+'</small></div><div class="rw">+'+inr(u*(slow()?SLOW_MULT:1))+'</div></div>';
+    var done=S.tasks[t.id],u=taskUsd(t.id);
+    h+='<div class="card'+(done?' lock':'')+'" onclick="doTask(\''+t.id+'\',\''+(t.url||'').replace(/'/g,'')+'\','+u+',event)">'+ic('linear-gradient(135deg,#2f7bff,#22e39b)',done?'fa-check':'fa-paper-plane')+'<div class="t"><b>'+String(t.title||'Task').replace(/[<>]/g,'')+'</b><small>'+(done?'Completed':'Tap to start')+'</small></div>'+(done?'':'<div class="rw">+'+inr(u)+'</div>')+'</div>';
   });
   return h;
+}
+function vTasks(){
+  return '<h2 style="margin-top:6px">Tasks</h2><div class="card" style="display:block"><b style="font-size:13px">Sponsored task</b><small style="display:block;color:var(--mu);margin:4px 0 8px;font-size:11px">Finish it to receive \u20B9'+fmt(AGT_INR)+'.</small><div id="agt" style="display:flex;justify-content:center;min-height:50px"></div></div><div id="tl">'+taskList()+'</div>';
 }
 function vMine(){
   var m=mine(),t=Date.now(),lock=Math.max(0,Math.ceil((m.until-t)/1000)),gap=Math.max(0,Math.ceil((m.gap-t)/1000));
@@ -352,16 +355,20 @@ function render(soft){
   if(tg&&tg.id)$('uid').textContent='ID: '+tg.id;
   if(tg&&tg.photo_url&&!$('av').firstChild.tagName)$('av').innerHTML='<img src="'+tg.photo_url+'">';
   $('nav').innerHTML=TABS.map(function(t){return'<div class="'+(t[0]===tab?'on':'')+'" onclick="go(\''+t[0]+'\')"><i class="fa-solid '+t[2]+'"></i>'+t[1]+'</div>'}).join('');
+  if(tab==='tasks'&&$('agt')){$('tl').innerHTML=taskList();return}
   var keepScroll=$('view').scrollTop,inp=$('acc')&&$('acc').value;
   $('view').innerHTML='<div class="view" style="'+(soft?'animation:none':'')+'">'+V[tab]()+'</div>';
   $('view').scrollTop=keepScroll;if(inp&&$('acc'))$('acc').value=inp;
   var c=$('cnt');if(c){var to=S.usd,from=soft?shown:0,t0=performance.now();
     (function f(t){var p=Math.min(1,(t-t0)/900),e=1-Math.pow(1-p,3);c.textContent=fmt(from+(to-from)*e,3);if(p<1)requestAnimationFrame(f)})(t0);}
   shown=S.usd;
-  var mount=$('agt');if(mount&&!mount.firstChild)mount.innerHTML='<adsgram-task data-block-id="task-50987" data-debug="false" class="task"></adsgram-task>',attachTask();
+  var mount=$('agt');if(mount&&!mount.firstChild)mount.innerHTML='<adsgram-task data-block-id="task-50987" data-debug="false" class="task"><span slot="reward" class="agt-r">+\u20B9'+fmt(AGT_INR)+'</span><div slot="button" class="agt-b">Go</div><div slot="claim" class="agt-b">Claim</div><div slot="done" class="agt-b">Done</div></adsgram-task>',attachTask();
 }
 function attachTask(){var el=document.querySelector('adsgram-task');if(!el)return;
-  el.addEventListener('reward',function(){if(localStorage.getItem('tycoon_agt'))return;localStorage.setItem('tycoon_agt','1');earn(0.20/INR,0,innerWidth/2,300)})}
+  var last=0;
+  el.addEventListener('reward',function(){var n=Date.now();if(n-last<3000)return;last=n;S.tasks['agt_'+n]=1;earn(AGT_INR/INR,0,innerWidth/2,300,true);save(true)});
+  el.addEventListener('onBannerNotFound',function(){var m=$('agt');if(m)m.innerHTML='<small style="color:var(--mu);align-self:center">No sponsored task right now. Check back later.</small>'});
+}
 window.go=function(t){tab=t;render()};
 setInterval(function(){if(tab==='ads'||tab==='mine')render(true)},1000);   // live cooldown timers
 window.addEventListener('beforeunload',function(){save(true)});
