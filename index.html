@@ -221,17 +221,23 @@ function mine(){
 }
 window.mineAd=function(){
   var m=mine();
-  if(mineBusy||m.until>Date.now()||m.gap>Date.now())return;
+  if(mineBusy||m.pend||m.until>Date.now()||m.gap>Date.now())return;
   mineBusy=true;render(true);
   NETS.adsgram.run().then(function(){
     mineBusy=false;m.n++;S.ads++;
     if(m.n>=MINE_ADS){
       var r=MINE_REWARDS[Math.floor(Math.random()*MINE_REWARDS.length)];
-      m.n=0;m.gap=0;m.until=Date.now()+MINE_LOCK;m.last=r;
-      earn(r/INR,0,0,0,true);save(true);
-      modal('<div style="font-size:42px">\u26CF\uFE0F</div><h3>Mining complete</h3><p>You mined <b style="color:var(--gr)">\u20B9'+fmt(r)+'</b><br>Next mining opens in 3 hours.</p><button class="btn" onclick="closeM()">Collect</button>');
+      m.n=0;m.gap=0;m.until=Date.now()+MINE_LOCK;m.pend=r;
+      save(true);render(true);
     }else{m.gap=Date.now()+MINE_GAP;save();render(true)}
   }).catch(function(){mineBusy=false;render(true);toast('Ad not available, try again')});
+};
+
+window.mineClaim=function(){
+  var m=mine(),r=m.pend;
+  if(!r||m.until>Date.now())return;
+  m.pend=0;m.until=0;m.last=r;
+  earn(r/INR,0,0,0,true);save(true);
 };
 
 /* ---------- TASKS / DAILY ---------- */
@@ -250,7 +256,7 @@ window.claimDaily=function(ev){
 };
 (function(){var t=document.addEventListener('DOMContentLoaded',function(){
   var el=document.querySelector('adsgram-task');if(!el)return;
-  el.addEventListener('reward',function(){if(localStorage.getItem('tycoon_agt'))return;localStorage.setItem('tycoon_agt','1');earn(0.02,0,0,0)})})})();
+  el.addEventListener('reward',function(){if(localStorage.getItem('tycoon_agt'))return;localStorage.setItem('tycoon_agt','1');earn(0.20/INR,0,0,0)})})})();
 
 /* ---------- WITHDRAW ---------- */
 window.setM=function(m){method=m;render()};
@@ -270,7 +276,7 @@ window.doWd=function(a){
   render();
 };
 window.policy=function(){
-  modal('<h3>Privacy Policy &amp; Withdrawal Rules</h3><div style="text-align:left;max-height:50vh;overflow-y:auto"><p><b>Minimum withdrawal:</b> \u20B9'+MIN_INR+' for every user, from the first day.</p><p><b>Mining:</b> watch '+MINE_ADS+' ads with a 32-second wait between ads. Each completed session gives a random reward from \u20B90.50 to \u20B92, followed by a 3-hour cooldown.</p><p><b>Ads and tasks:</b> the reward is shown on each card. Daily earning limits may apply.</p><p><b>Payouts:</b> via UPI or USDT (TRC20). Requests stay Pending until reviewed. Please check your UPI ID or address before confirming.</p><p><b>Data we use:</b> your Telegram name, ID and photo (if available), an anonymous account ID, balance, activity counts, referral info, and the UPI ID or wallet address you submit. Data is stored on your device and in Google Firebase. Ad partners (AdsGram, Adexium and others loaded in this app) may collect device and usage data under their own policies.</p></div><button class="btn sec" onclick="closeM()">Close</button>');
+  modal('<h3>Privacy Policy &amp; Withdrawal Rules</h3><div style="text-align:left;max-height:50vh;overflow-y:auto"><p><b>Minimum withdrawal:</b> \u20B9'+MIN_INR+' for every user, from the first day.</p><p><b>Mining:</b> watch '+MINE_ADS+' ads with a 32-second wait between ads. Mining then runs for 3 hours. When it finishes, tap Claim to receive a random reward from \u20B90.50 to \u20B92.</p><p><b>Ads and tasks:</b> the reward is shown on each card. Daily earning limits may apply.</p><p><b>Payouts:</b> via UPI or USDT (TRC20). Requests stay Pending until reviewed. Please check your UPI ID or address before confirming.</p><p><b>Data we use:</b> your Telegram name, ID and photo (if available), an anonymous account ID, balance, activity counts, referral info, and the UPI ID or wallet address you submit. Data is stored on your device and in Google Firebase. Ad partners (AdsGram, Adexium and others loaded in this app) may collect device and usage data under their own policies.</p></div><button class="btn sec" onclick="closeM()">Close</button>');
 };
 
 /* ---------- VIEWS ---------- */
@@ -310,16 +316,16 @@ function vTasks(){
 }
 function vMine(){
   var m=mine(),t=Date.now(),lock=Math.max(0,Math.ceil((m.until-t)/1000)),gap=Math.max(0,Math.ceil((m.gap-t)/1000));
-  var p=lock?1-lock/(MINE_LOCK/1000):m.n/MINE_ADS;
-  var label=lock?'Rig cooling down':mineBusy?'Loading ad...':gap?'Processing block':'Ready to mine';
-  var centre=lock?hms(lock):gap?gap+'s':m.n+'/'+MINE_ADS;
-  var btn=lock?'Next mining in '+hms(lock):mineBusy?'Please wait...':gap?'Next ad in '+gap+'s':'Watch ad '+(m.n+1)+' of '+MINE_ADS;
-  var dots='';for(var i=0;i<MINE_ADS;i++)dots+='<div class="day'+(lock||i<m.n?' on':'')+'"><i class="fa-solid '+(lock||i<m.n?'fa-check':'fa-cube')+'"></i></div>';
+  var done=m.pend&&!lock;
+  var p=done?1:lock?1-lock/(MINE_LOCK/1000):m.n/MINE_ADS;
+  var label=done?'Mining complete':lock?(m.pend?'Mining in progress':'Rig cooling down'):mineBusy?'Loading ad...':gap?'Processing block':'Ready to mine';
+  var centre=done?'\u20B9'+fmt(m.pend):lock?hms(lock):gap?gap+'s':m.n+'/'+MINE_ADS;
+  var btn=done?'Claim \u20B9'+fmt(m.pend):lock?(m.pend?'Mining... claim in ':'Next mining in ')+hms(lock):mineBusy?'Please wait...':gap?'Next ad in '+gap+'s':'Watch ad '+(m.n+1)+' of '+MINE_ADS;
+  var dots='';for(var i=0;i<MINE_ADS;i++)dots+='<div class="day'+(lock||done||i<m.n?' on':'')+'"><i class="fa-solid '+(lock||done||i<m.n?'fa-check':'fa-cube')+'"></i></div>';
   return'<h2 style="margin-top:6px">Mining</h2><div class="hero" style="text-align:center"><div class="lbl">'+label.toUpperCase()+'</div>'+
-  '<div class="ring" style="--p:'+(p*360)+'deg"><div><i class="fa-solid fa-gem" style="font-size:30px;color:var(--gr)"></i><b style="font-size:'+(lock?22:32)+'px">'+centre+'</b></div></div>'+
-  '<span class="pill">Reward \u20B90.50 \u2013 \u20B92.00</span></div>'+
+  '<div class="ring" style="--p:'+(p*360)+'deg"><div>'+(lock&&m.pend?'<span style="font-family:var(--d);font-weight:800;font-size:20px;color:var(--gr)">\u20B9'+fmt(m.pend*p)+'</span>':'<i class="fa-solid fa-gem" style="font-size:30px;color:var(--gr)"></i>')+'<b style="font-size:'+(lock?22:32)+'px">'+centre+'</b></div></div></div>'+
   '<div class="days" style="grid-template-columns:repeat('+MINE_ADS+',1fr);gap:8px;margin:14px 0">'+dots+'</div>'+
-  '<button class="btn" '+(lock||gap||mineBusy?'disabled':'')+' onclick="mineAd()">'+btn+'</button>'+
+  '<button class="btn" '+(lock||gap||mineBusy?'disabled':'')+' onclick="'+(done?'mineClaim()':'mineAd()')+'">'+btn+'</button>'+
   '<div class="grid" style="margin-top:12px"><div class="stat"><small>Last mined</small><b>'+(m.last?'\u20B9'+fmt(m.last):'--')+'</b></div><div class="stat"><small>Balance</small><b>'+inr(S.usd)+'</b></div></div>';
 }
 function vWallet(){
@@ -355,7 +361,7 @@ function render(soft){
   var mount=$('agt');if(mount&&!mount.firstChild)mount.innerHTML='<adsgram-task data-block-id="task-50987" data-debug="false" class="task"></adsgram-task>',attachTask();
 }
 function attachTask(){var el=document.querySelector('adsgram-task');if(!el)return;
-  el.addEventListener('reward',function(){if(localStorage.getItem('tycoon_agt'))return;localStorage.setItem('tycoon_agt','1');earn(0.02,0,innerWidth/2,300)})}
+  el.addEventListener('reward',function(){if(localStorage.getItem('tycoon_agt'))return;localStorage.setItem('tycoon_agt','1');earn(0.20/INR,0,innerWidth/2,300)})}
 window.go=function(t){tab=t;render()};
 setInterval(function(){if(tab==='ads'||tab==='mine')render(true)},1000);   // live cooldown timers
 window.addEventListener('beforeunload',function(){save(true)});
