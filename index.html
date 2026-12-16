@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>POTTO — Earn Real Dollars</title>
+<title>POTTO — Earn Rewards</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -76,6 +76,9 @@ nav div.on:after{content:"";position:absolute;bottom:-8px;width:20px;height:3px;
 .fx{position:fixed;z-index:99;pointer-events:none;font-family:var(--d);font-weight:800;color:var(--gr);font-size:22px;text-shadow:0 0 14px rgba(34,227,155,.8);animation:fx 1.2s ease-out forwards}
 @keyframes fx{to{transform:translateY(-110px) scale(1.4);opacity:0}}
 .toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:var(--s2);border:1px solid var(--ln);padding:10px 16px;border-radius:99px;font-size:12px;font-weight:800;z-index:90;animation:in .3s}
+.ring{width:190px;height:190px;border-radius:50%;margin:16px auto;display:grid;place-items:center;background:conic-gradient(var(--gr) var(--p),rgba(255,255,255,.1) 0);box-shadow:0 0 40px rgba(34,227,155,.25)}
+.ring>div{width:164px;height:164px;border-radius:50%;background:#0a1222;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.ring b{font-family:var(--d);font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body>
@@ -93,13 +96,15 @@ nav div.on:after{content:"";position:absolute;bottom:-8px;width:20px;height:3px;
 (function(){
 'use strict';
 /* ---------- CONFIG (earning economy) ---------- */
-var MIN_WD=6, STAGE=5;               // $6 minimum withdrawal, slow-down after $5
+var MIN_INR=70;                      // minimum withdrawal (rupees), sab ke liye same
 var CAP_FAST=1.30, CAP_SLOW=0.035;   // daily earning cap: before / after $5
 var SLOW_MULT=0.027;                 // reward multiplier after $5
-var AD_USD=0.013, AD_DOGS=10, TASK_USD=0.15, DAILY_USD=0.05;
+var AD_USD=0.25/90, AD_DOGS=10, TASK_USD=0.15, DAILY_USD=0.05;
 var CYCLE=10, LOCK=2*3600*1000;
-var SPECIAL=[0.06,0.04,0.04];        // AdsGram block 53627 slots (1h cooldown)
+var SPECIAL=[0.60/90,0.40/90,0.40/90];        // AdsGram block 53627 slots (1h cooldown)
 var REF_USD=0.10, REF_DOGS=100;
+var MINE_REWARDS=[0.50,1,1.20,1.60,2]; // mining reward (rupees), random
+var MINE_ADS=5, MINE_GAP=32*1000, MINE_LOCK=3*3600*1000;
 var INR=90;                          // 1 dollar = kitne rupees (yahan se rate badlo)
 
 /* ---------- STATE (old coin data is wiped) ---------- */
@@ -112,7 +117,8 @@ if(tg&&tg.first_name)S.name=tg.first_name;
 var $=function(i){return document.getElementById(i)};
 var tab='home',method='UPI',adminTasks=[],uidFB=null,lastSync=0;
 function today(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
-function slow(){return S.usd>=STAGE}
+function slow(){return false}
+function canWd(){return S.usd*INR>=MIN_INR-0.005}
 function cap(){return slow()?CAP_SLOW:CAP_FAST}
 function fmt(n,d){return Number(n).toFixed(d==null?2:d)}
 function inr(usd,d){var v=usd*INR;return '\u20B9'+v.toFixed(d==null?(v<1&&v>0?3:2):d)}
@@ -124,10 +130,10 @@ function save(force){
 }
 
 /* ---------- EARN ENGINE ---------- */
-function earn(base,dogs,x,y){
+function earn(base,dogs,x,y,noCap){
   if(S.today.d!==today())S.today={d:today(),e:0};
   var v=base*(slow()?SLOW_MULT:1);
-  v=Math.min(v,cap()-S.today.e);
+  if(!noCap)v=Math.min(v,cap()-S.today.e);
   if(v<=0.000001){toast('Daily limit reached — come back tomorrow');return 0}
   S.usd=Math.round((S.usd+v)*1e6)/1e6;S.today.e+=v;S.dogs+=(dogs||0);
   pop('+'+inr(v),x,y);save();render(true);return v;
@@ -137,12 +143,6 @@ function pop(t,x,y){var e=document.createElement('div');e.className='fx';e.textC
 function toast(t){var e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(function(){e.remove()},2400)}
 function modal(h){$('md').innerHTML=h;$('ov').classList.add('on')}
 window.closeM=function(){$('ov').classList.remove('on')};
-function eta(){
-  var tgt=slow()?MIN_WD:STAGE,left=Math.max(0,tgt-S.usd);
-  var d=Math.ceil(left/(slow()?CAP_SLOW:CAP_FAST));
-  return slow()?('~'+d+' days to $'+MIN_WD):(left<=0?'Unlocking...':'~'+d+' days to $'+STAGE);
-}
-
 /* ---------- FIREBASE ---------- */
 var db=null,auth=null;
 try{
@@ -169,7 +169,7 @@ try{
     db.collection('potto_admin_tasks').onSnapshot(function(s){adminTasks=[];s.forEach(function(d){adminTasks.push(Object.assign({id:d.id},d.data()))});if(tab==='tasks')render()});
     db.collection('potto_withdrawals').where('uid','==',u.uid).onSnapshot(function(s){var l=[];s.forEach(function(d){l.push(d.data())});
       if(l.length){l.sort(function(a,b){return(b.timestamp||0)-(a.timestamp||0)});S.hist=l;save();if(tab==='wallet')render()}});
-    db.collection('potto_users').where('referredBy','==',u.uid).onSnapshot(function(s){S.friends=s.size;if(tab==='invite')render()});
+    db.collection('potto_users').where('referredBy','==',u.uid).onSnapshot(function(s){S.friends=s.size});
   });
 }catch(e){console.warn(e)}
 
@@ -213,6 +213,27 @@ window.watchSpecial=function(i,ev){
   }).catch(function(){toast('Ad not completed — no reward')});
 };
 
+/* ---------- MINING ---------- */
+var mineBusy=false;
+function mine(){
+  var m=S.mine=S.mine||{n:0,gap:0,until:0,last:0},t=Date.now();
+  return m;
+}
+window.mineAd=function(){
+  var m=mine();
+  if(mineBusy||m.until>Date.now()||m.gap>Date.now())return;
+  mineBusy=true;render(true);
+  NETS.adsgram.run().then(function(){
+    mineBusy=false;m.n++;S.ads++;
+    if(m.n>=MINE_ADS){
+      var r=MINE_REWARDS[Math.floor(Math.random()*MINE_REWARDS.length)];
+      m.n=0;m.gap=0;m.until=Date.now()+MINE_LOCK;m.last=r;
+      earn(r/INR,0,0,0,true);save(true);
+      modal('<div style="font-size:42px">\u26CF\uFE0F</div><h3>Mining complete</h3><p>You mined <b style="color:var(--gr)">\u20B9'+fmt(r)+'</b><br>Next mining opens in 3 hours.</p><button class="btn" onclick="closeM()">Collect</button>');
+    }else{m.gap=Date.now()+MINE_GAP;save();render(true)}
+  }).catch(function(){mineBusy=false;render(true);toast('Ad not available, try again')});
+};
+
 /* ---------- TASKS / DAILY ---------- */
 window.doTask=function(id,url,usd,ev){
   if(S.tasks[id])return toast('Task already completed');
@@ -235,28 +256,31 @@ window.claimDaily=function(ev){
 window.setM=function(m){method=m;render()};
 window.wd=function(){
   var a=$('acc').value.trim();
-  if(S.usd<MIN_WD)return toast('Minimum withdrawal is $'+MIN_WD);
+  if(!canWd())return toast('Minimum withdrawal is \u20B9'+MIN_INR);
   if(a.length<5)return toast('Enter a valid '+(method==='UPI'?'UPI ID':'TRC20 address'));
-  modal('<div style="font-size:40px">💸</div><h3>Confirm withdrawal</h3><p>$'+fmt(S.usd)+' via '+method+'<br><b style="color:#fff;word-break:break-all">'+a.replace(/[<>&"]/g,'')+'</b></p><button class="btn" onclick="doWd(\''+a.replace(/[^\w@.\-]/g,'')+'\')">Confirm</button><div style="height:8px"></div><button class="btn sec" onclick="closeM()">Cancel</button>');
+  modal('<div style="font-size:40px">💸</div><h3>Confirm withdrawal</h3><p>'+inr(S.usd)+' via '+method+'<br><b style="color:#fff;word-break:break-all">'+a.replace(/[<>&"]/g,'')+'</b></p><button class="btn" onclick="doWd(\''+a.replace(/[^\w@.\-]/g,'')+'\')">Confirm</button><div style="height:8px"></div><button class="btn sec" onclick="closeM()">Cancel</button>');
 };
 window.doWd=function(a){
-  var amt=Math.floor(S.usd*100)/100;
-  var e={id:'WD'+Date.now(),method:method,account:a,usd:amt,status:'Pending',timestamp:Date.now(),date:new Date().toLocaleString()};
+  if(!canWd())return closeM();
+  var amt=S.usd;
+  var e={id:'WD'+Date.now(),method:method,account:a,usd:amt,inr:Math.round(amt*INR*100)/100,status:'Pending',timestamp:Date.now(),date:new Date().toLocaleString()};
   S.usd=Math.max(0,S.usd-amt);S.hist.unshift(e);save(true);
   if(db&&uidFB)db.collection('potto_withdrawals').add(Object.assign({uid:uidFB,displayName:S.name},e)).catch(function(){});
-  modal('<div style="font-size:42px">✅</div><h3>Request submitted</h3><p>Your payout of $'+fmt(amt)+' is pending and is processed within 24 hours.</p><button class="btn" onclick="closeM()">Done</button>');
+  modal('<div style="font-size:42px">✅</div><h3>Request submitted</h3><p>Your payout request of '+inr(amt)+' is pending review.</p><button class="btn" onclick="closeM()">Done</button>');
   render();
+};
+window.policy=function(){
+  modal('<h3>Privacy Policy &amp; Withdrawal Rules</h3><div style="text-align:left;max-height:50vh;overflow-y:auto"><p><b>Minimum withdrawal:</b> \u20B9'+MIN_INR+' for every user, from the first day.</p><p><b>Mining:</b> watch '+MINE_ADS+' ads with a 32-second wait between ads. Each completed session gives a random reward from \u20B90.50 to \u20B92, followed by a 3-hour cooldown.</p><p><b>Ads and tasks:</b> the reward is shown on each card. Daily earning limits may apply.</p><p><b>Payouts:</b> via UPI or USDT (TRC20). Requests stay Pending until reviewed. Please check your UPI ID or address before confirming.</p><p><b>Data we use:</b> your Telegram name, ID and photo (if available), an anonymous account ID, balance, activity counts, referral info, and the UPI ID or wallet address you submit. Data is stored on your device and in Google Firebase. Ad partners (AdsGram, Adexium and others loaded in this app) may collect device and usage data under their own policies.</p></div><button class="btn sec" onclick="closeM()">Close</button>');
 };
 
 /* ---------- VIEWS ---------- */
 function ic(c,i){return'<div class="ic" style="background:'+c+'"><i class="fa-solid '+i+'"></i></div>'}
 function vHome(){
-  var tgt=slow()?MIN_WD:STAGE,pct=Math.min(100,S.usd/MIN_WD*100);
+  var pct=Math.min(100,S.usd*INR/MIN_INR*100);
   var ts=S.today.d===today()?S.today.e:0;
   return'<div class="hero"><div class="lbl">YOUR EARNINGS</div><div class="big"><span>$</span><em id="cnt" style="font-style:normal" data-v="'+S.usd+'">'+fmt(S.usd,3)+'</em></div><div class="lbl" style="margin:0 0 8px;font-size:15px;color:#fff">\u2248 '+inr(S.usd)+'</div>'+
-  '<div class="bar"><i style="width:'+pct+'%"></i></div><div class="row"><span>$0</span><span>Withdraw at $'+MIN_WD+'</span></div></div>'+
+  '<div class="bar"><i style="width:'+pct+'%"></i></div><div class="row"><span>\u20B90</span><span>Withdraw at \u20B9'+MIN_INR+'</span></div></div>'+
   '<div class="grid" style="margin-top:12px"><div class="stat"><small>Earned today</small><b>'+inr(ts)+'</b></div><div class="stat"><small>Balance in rupees</small><b>'+inr(S.usd)+'</b></div><div class="stat"><small>Ads watched</small><b>'+S.ads+'</b></div><div class="stat"><small>$DOGS</small><b>'+S.dogs+'</b></div></div>'+
-  (slow()?'<div class="card" style="margin-top:12px;border-color:rgba(255,194,75,.4)">'+ic('linear-gradient(135deg,#ffc24b,#ff8a3d)','fa-hourglass-half')+'<div class="t"><b>Final stretch</b><small>Rewards are lower after $5. Keep your daily streak to reach $6.</small></div></div>':'')+
   '<h2>Daily bonus</h2><div class="days">'+[1,2,3,4,5,6,7].map(function(d){return'<div class="day'+(d<=S.streak&&S.daily?' on':'')+'">'+(d===7?'★':d)+'</div>'}).join('')+'</div>'+
   '<button class="btn" '+(S.daily===today()?'disabled':'')+' onclick="claimDaily(event)">'+(S.daily===today()?'Claimed — come back tomorrow':'Claim daily bonus')+'</button>'+
   '<h2>Start earning</h2><div class="card" onclick="go(\'ads\')">'+ic('linear-gradient(135deg,#8b6cff,#2f7bff)','fa-circle-play')+'<div class="t"><b>Watch ads</b><small>Earn dollars for every ad</small></div><div class="rw">'+inr(AD_USD*(slow()?SLOW_MULT:1))+'<br>per ad</div></div>'+
@@ -284,33 +308,37 @@ function vTasks(){
   });
   return h;
 }
-function vInvite(){
-  var link='https://t.me/TYCOON_PLAY_BOT/playtoearn?startapp=ref_'+(uidFB||'');
-  return'<h2 style="margin-top:6px">Invite friends</h2><div class="hero" style="text-align:center"><div style="font-size:42px">🎁</div><div class="big" style="justify-content:center;font-size:30px"><span>\u20B9</span>'+fmt(REF_USD*INR)+'</div><div class="lbl">+'+REF_DOGS+' DOGS for every friend who joins</div></div>'+
-  '<div class="stat" style="margin:12px 0"><small>Friends joined</small><b>'+(S.friends||0)+'</b></div>'+
-  '<input class="mb" readonly value="'+link+'" id="rl"><button class="btn" onclick="shareRef()">Share invite link</button>';
+function vMine(){
+  var m=mine(),t=Date.now(),lock=Math.max(0,Math.ceil((m.until-t)/1000)),gap=Math.max(0,Math.ceil((m.gap-t)/1000));
+  var p=lock?1-lock/(MINE_LOCK/1000):m.n/MINE_ADS;
+  var label=lock?'Rig cooling down':mineBusy?'Loading ad...':gap?'Processing block':'Ready to mine';
+  var centre=lock?hms(lock):gap?gap+'s':m.n+'/'+MINE_ADS;
+  var btn=lock?'Next mining in '+hms(lock):mineBusy?'Please wait...':gap?'Next ad in '+gap+'s':'Watch ad '+(m.n+1)+' of '+MINE_ADS;
+  var dots='';for(var i=0;i<MINE_ADS;i++)dots+='<div class="day'+(lock||i<m.n?' on':'')+'"><i class="fa-solid '+(lock||i<m.n?'fa-check':'fa-cube')+'"></i></div>';
+  return'<h2 style="margin-top:6px">Mining</h2><div class="hero" style="text-align:center"><div class="lbl">'+label.toUpperCase()+'</div>'+
+  '<div class="ring" style="--p:'+(p*360)+'deg"><div><i class="fa-solid fa-gem" style="font-size:30px;color:var(--gr)"></i><b style="font-size:'+(lock?22:32)+'px">'+centre+'</b></div></div>'+
+  '<span class="pill">Reward \u20B90.50 \u2013 \u20B92.00</span></div>'+
+  '<div class="days" style="grid-template-columns:repeat('+MINE_ADS+',1fr);gap:8px;margin:14px 0">'+dots+'</div>'+
+  '<button class="btn" '+(lock||gap||mineBusy?'disabled':'')+' onclick="mineAd()">'+btn+'</button>'+
+  '<div class="grid" style="margin-top:12px"><div class="stat"><small>Last mined</small><b>'+(m.last?'\u20B9'+fmt(m.last):'--')+'</b></div><div class="stat"><small>Balance</small><b>'+inr(S.usd)+'</b></div></div>';
 }
-window.shareRef=function(){
-  var l=$('rl').value;if(l.slice(-1)==='_')return toast('Link is loading, try again');
-  try{Telegram.WebApp.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(l)+'&text='+encodeURIComponent('Join POTTO and earn real dollars!'))}
-  catch(e){navigator.clipboard&&navigator.clipboard.writeText(l);toast('Link copied')}
-};
 function vWallet(){
-  var ok=S.usd>=MIN_WD,pct=Math.min(100,S.usd/MIN_WD*100);
-  var h='<h2 style="margin-top:6px">Wallet</h2><div class="hero"><div class="lbl">AVAILABLE BALANCE</div><div class="big"><span>$</span>'+fmt(S.usd)+'</div><div class="lbl" style="margin-bottom:6px;font-size:15px;color:#fff">\u2248 '+inr(S.usd)+'</div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="row"><span>Minimum $'+MIN_WD+'</span><span>'+(ok?'Ready to withdraw':inr(MIN_WD-S.usd)+' to go')+'</span></div></div>'+
+  var ok=canWd(),pct=Math.min(100,S.usd*INR/MIN_INR*100);
+  var h='<h2 style="margin-top:6px">Wallet</h2><div class="hero"><div class="lbl">AVAILABLE BALANCE</div><div class="big"><span>\u20B9</span>'+fmt(S.usd*INR)+'</div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="row"><span>Minimum \u20B9'+MIN_INR+'</span><span>'+(ok?'Ready to withdraw':'\u20B9'+fmt(Math.max(0,MIN_INR-S.usd*INR))+' to go')+'</span></div></div>'+
   '<h2>Method</h2><div class="seg"><div class="'+(method==='UPI'?'on':'')+'" onclick="setM(\'UPI\')">UPI (India)</div><div class="'+(method==='USDT'?'on':'')+'" onclick="setM(\'USDT\')">USDT (TRC20)</div></div>'+
-  '<input class="mb" id="acc" placeholder="'+(method==='UPI'?'Enter your UPI ID':'Enter your TRC20 address')+'"><button class="btn" '+(ok?'':'disabled')+' onclick="wd()">'+(ok?'Withdraw $'+fmt(S.usd):'Reach $'+MIN_WD+' to withdraw')+'</button><h2>History</h2>';
+  '<input class="mb" id="acc" placeholder="'+(method==='UPI'?'Enter your UPI ID':'Enter your TRC20 address')+'"><button class="btn" '+(ok?'':'disabled')+' onclick="wd()">'+(ok?'Withdraw '+inr(S.usd):'Reach \u20B9'+MIN_INR+' to withdraw')+'</button><h2>History</h2>';
   if(!S.hist.length)h+='<div class="stat" style="text-align:center;color:var(--mu);font-size:12px">No withdrawals yet.</div>';
   S.hist.forEach(function(x){
     var done=/^(completed|success|approved|done)$/i.test(x.status||'');
-    h+='<div class="card">'+ic(done?'#10b981':'#2f7bff',done?'fa-check':'fa-clock')+'<div class="t"><b>'+x.method+' · $'+fmt(x.usd||0)+'</b><small>'+(x.date||'')+'</small></div><div class="rw" style="color:'+(done?'var(--gr)':'var(--am)')+'">'+(x.status||'Pending')+'</div></div>';
+    h+='<div class="card">'+ic(done?'#10b981':'#2f7bff',done?'fa-check':'fa-clock')+'<div class="t"><b>'+x.method+' · '+inr(x.usd||0,2)+'</b><small>'+(x.date||'')+'</small></div><div class="rw" style="color:'+(done?'var(--gr)':'var(--am)')+'">'+(x.status||'Pending')+'</div></div>';
   });
+  h+='<div class="card" style="margin-top:14px" onclick="policy()">'+ic('linear-gradient(135deg,#8b6cff,#2f7bff)','fa-shield-halved')+'<div class="t"><b>Privacy Policy &amp; Withdrawal Rules</b><small>Minimum \u20B9'+MIN_INR+' · payout and data details</small></div><i class="fa-solid fa-chevron-right" style="color:var(--mu)"></i></div>';
   return h;
 }
 
 /* ---------- RENDER / NAV ---------- */
-var TABS=[['home','Home','fa-house'],['ads','Ads','fa-circle-play'],['tasks','Tasks','fa-list-check'],['invite','Invite','fa-user-plus'],['wallet','Wallet','fa-wallet']];
-var V={home:vHome,ads:vAds,tasks:vTasks,invite:vInvite,wallet:vWallet};
+var TABS=[['home','Home','fa-house'],['ads','Ads','fa-circle-play'],['tasks','Tasks','fa-list-check'],['mine','Mining','fa-gem'],['wallet','Wallet','fa-wallet']];
+var V={home:vHome,ads:vAds,tasks:vTasks,mine:vMine,wallet:vWallet};
 var shown=0;
 function render(soft){
   $('hUsd').textContent=fmt(S.usd);$('hDogs').textContent=S.dogs;
@@ -329,7 +357,7 @@ function render(soft){
 function attachTask(){var el=document.querySelector('adsgram-task');if(!el)return;
   el.addEventListener('reward',function(){if(localStorage.getItem('tycoon_agt'))return;localStorage.setItem('tycoon_agt','1');earn(0.02,0,innerWidth/2,300)})}
 window.go=function(t){tab=t;render()};
-setInterval(function(){if(tab==='ads')render(true)},1000);   // live cooldown timers
+setInterval(function(){if(tab==='ads'||tab==='mine')render(true)},1000);   // live cooldown timers
 window.addEventListener('beforeunload',function(){save(true)});
 document.addEventListener('pointerdown',function(e){
   var b=e.target.closest('.btn');if(!b)return;var r=b.getBoundingClientRect(),s=Math.max(r.width,r.height),p=document.createElement('span');
